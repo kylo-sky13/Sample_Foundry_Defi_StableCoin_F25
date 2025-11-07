@@ -7,7 +7,9 @@ import {DeployDSC} from "../../script/DeployDSC.s.sol";
 import {DecentralizedStableCoin} from "../../src/DecentralizedStableCoin.sol";
 import {HelperConfig} from "../../script/HelperConfig.s.sol";
 import {ERC20Mock} from "@openzeppelin/contracts/mocks/ERC20Mock.sol";
-import {AggregatorV3Interface} from "lib/chainlink-brownie-contracts/contracts/src/v0.8/interfaces/AggregatorV3Interface.sol";
+import {
+    AggregatorV3Interface
+} from "lib/chainlink-brownie-contracts/contracts/src/v0.8/interfaces/AggregatorV3Interface.sol";
 import {MockV3Aggregator} from "test/mocks/MockV3Aggregator.sol";
 import {MockFailedMintDSC} from "test/mocks/MocksFailMintDSC.sol";
 import {MockMoreDebtDSC} from "test/mocks/MockMoreDebtDSC.sol";
@@ -47,8 +49,7 @@ contract DSCEngineTest is Test {
         (dsc, dsce, config) = deployer.run();
 
         // Instead of creating new ones, extract from dsce
-        (ethUSDPriceFeed, btcUSDPriceFeed, weth, , ) = config
-            .activeNetworkConfig();
+        (ethUSDPriceFeed, btcUSDPriceFeed, weth,,) = config.activeNetworkConfig();
 
         // Now update using those actual feed addresses
         MockV3Aggregator(ethUSDPriceFeed).updateAnswer(2000e8);
@@ -66,11 +67,7 @@ contract DSCEngineTest is Test {
         pricefeedAddresses.push(ethUSDPriceFeed);
         pricefeedAddresses.push(btcUSDPriceFeed);
 
-        vm.expectRevert(
-            DSCEngine
-                .DSCEngine__TokenAddressesAndPriceFeedAddressesMustBeTheSameLength
-                .selector
-        );
+        vm.expectRevert(DSCEngine.DSCEngine__TokenAddressesAndPriceFeedAddressesMustBeTheSameLength.selector);
         new DSCEngine(tokenAddresses, pricefeedAddresses, address(dsc));
     }
 
@@ -90,8 +87,7 @@ contract DSCEngineTest is Test {
     function testGetUSDValue() public view {
         uint256 ethAmount = 15e18;
 
-        (, int256 price, , , ) = AggregatorV3Interface(ethUSDPriceFeed)
-            .latestRoundData();
+        (, int256 price,,,) = AggregatorV3Interface(ethUSDPriceFeed).latestRoundData();
         uint8 decimals = AggregatorV3Interface(ethUSDPriceFeed).decimals();
 
         uint256 expectedUSD = (uint256(price) * ethAmount) / (10 ** decimals);
@@ -108,8 +104,7 @@ contract DSCEngineTest is Test {
     }
 
     function testGetAccountInformationWhenEmpty() public view {
-        (uint256 dscMinted, uint256 collateralValueInUSD) = dsce
-            .getAccountInformation(USER);
+        (uint256 dscMinted, uint256 collateralValueInUSD) = dsce.getAccountInformation(USER);
         assertEq(dscMinted, 0);
         assertEq(collateralValueInUSD, 0);
     }
@@ -144,49 +139,29 @@ contract DSCEngineTest is Test {
     }
 
     function testRevertsIfUnapprovedCollateral() public {
-        ERC20Mock ranToken = new ERC20Mock(
-            "RAN",
-            "RAN",
-            USER,
-            AMOUNT_COLLATERAL
-        );
+        ERC20Mock ranToken = new ERC20Mock("RAN", "RAN", USER, AMOUNT_COLLATERAL);
 
         vm.startPrank(USER);
         vm.expectRevert(DSCEngine.DSCEngine__TokenNotAllowed.selector);
         dsce.depositCollateral(address(ranToken), AMOUNT_COLLATERAL);
     }
 
-    function testCanDepositCollateralAndGetAccountInformation()
-        public
-        depositedCollateral
-    {
-        (uint256 totalDSCMinted, uint256 collateralValueInUSD) = dsce
-            .getAccountInformation(USER);
+    function testCanDepositCollateralAndGetAccountInformation() public depositedCollateral {
+        (uint256 totalDSCMinted, uint256 collateralValueInUSD) = dsce.getAccountInformation(USER);
         uint256 expectedTotalDSCMinted = 0;
-        uint256 expectedDepositAmount = dsce.getTokenAmountFromUSD(
-            weth,
-            collateralValueInUSD
-        );
+        uint256 expectedDepositAmount = dsce.getTokenAmountFromUSD(weth, collateralValueInUSD);
 
         assertEq(totalDSCMinted, expectedTotalDSCMinted);
         assertEq(AMOUNT_COLLATERAL, expectedDepositAmount);
     }
 
-    function testCanDepositCollateralWithoutMinting()
-        public
-        depositedCollateral
-    {
+    function testCanDepositCollateralWithoutMinting() public depositedCollateral {
         uint256 userBalance = dsc.balanceOf(user);
         assertEq(userBalance, 0);
     }
 
     function testDepositCollateralFailsIfNotAllowedToken() public {
-        ERC20Mock notAllowedToken = new ERC20Mock(
-            "Not Allowed",
-            "NAT",
-            USER,
-            100 ether
-        );
+        ERC20Mock notAllowedToken = new ERC20Mock("Not Allowed", "NAT", USER, 100 ether);
 
         vm.startPrank(USER);
         notAllowedToken.approve(address(dsce), 10 ether);
@@ -203,60 +178,36 @@ contract DSCEngineTest is Test {
         pricefeedAddresses = [ethUSDPriceFeed];
         address owner = msg.sender;
         vm.prank(owner);
-        DSCEngine mockDsce = new DSCEngine(
-            tokenAddresses,
-            pricefeedAddresses,
-            address(mockDsc)
-        );
+        DSCEngine mockDsce = new DSCEngine(tokenAddresses, pricefeedAddresses, address(mockDsc));
         mockDsc.transferOwnership(address(mockDsce));
         // Arrange - User
         vm.startPrank(USER);
         ERC20Mock(weth).approve(address(mockDsce), amountCollateral);
 
         vm.expectRevert(DSCEngine.DSCEngine__MintFailed.selector);
-        mockDsce.depositCollateralAndMintDsc(
-            weth,
-            amountCollateral,
-            amountToMint
-        );
+        mockDsce.depositCollateralAndMintDsc(weth, amountCollateral, amountToMint);
         vm.stopPrank();
     }
 
     function testRevertsWithUnapprovedCollateral() public {
         ERC20Mock randToken = new ERC20Mock("RAN", "RAN", user, 100e18);
         vm.startPrank(user);
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                DSCEngine.DSCEngine__TokenNotAllowed.selector,
-                address(randToken)
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(DSCEngine.DSCEngine__TokenNotAllowed.selector, address(randToken)));
         dsce.depositCollateral(address(randToken), amountCollateral);
         vm.stopPrank();
     }
 
     function testRevertsIfMintedDscBreaksHealthFactor() public {
-        (, int256 price, , , ) = MockV3Aggregator(ethUSDPriceFeed)
-            .latestRoundData();
-        amountToMint =
-            (amountCollateral *
-                (uint256(price) * dsce.getAdditionalFeedPrecision())) /
-            dsce.getPrecision();
+        (, int256 price,,,) = MockV3Aggregator(ethUSDPriceFeed).latestRoundData();
+        amountToMint = (amountCollateral * (uint256(price) * dsce.getAdditionalFeedPrecision())) / dsce.getPrecision();
         vm.startPrank(user);
 
         ERC20Mock(weth).mint(user, amountCollateral);
         ERC20Mock(weth).approve(address(dsce), amountCollateral);
 
-        uint256 expectedHealthFactor = dsce.calculateHealthFactor(
-            amountToMint,
-            dsce.getUSDValue(weth, amountCollateral)
-        );
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                DSCEngine.DSCEngine__BreaksHealthFactor.selector,
-                expectedHealthFactor
-            )
-        );
+        uint256 expectedHealthFactor =
+            dsce.calculateHealthFactor(amountToMint, dsce.getUSDValue(weth, amountCollateral));
+        vm.expectRevert(abi.encodeWithSelector(DSCEngine.DSCEngine__BreaksHealthFactor.selector, expectedHealthFactor));
         dsce.depositCollateralAndMintDsc(weth, amountCollateral, amountToMint);
         vm.stopPrank();
     }
@@ -280,20 +231,12 @@ contract DSCEngineTest is Test {
         uint256 safeBorrow = USDCollateralValue / 2;
         uint256 unsafeBorrow = safeBorrow + 1e18;
 
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                DSCEngine.DSCEngine__BreaksHealthFactor.selector,
-                999900009999000099
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(DSCEngine.DSCEngine__BreaksHealthFactor.selector, 999900009999000099));
         dsce.mintDSC(unsafeBorrow);
         vm.stopPrank();
     }
 
-    function testCanMintWithDepositedCollateral()
-        public
-        depositedCollateralAndMintedDsc
-    {
+    function testCanMintWithDepositedCollateral() public depositedCollateralAndMintedDsc {
         uint256 userBalance = dsc.balanceOf(USER);
         assertEq(userBalance, amountToMint);
     }
@@ -305,8 +248,7 @@ contract DSCEngineTest is Test {
 
         dsce.mintDSC(safeAmountToMint);
 
-        (uint256 totalDSCMinted, uint256 collateralValueInUSD) = dsce
-            .getAccountInformation(USER);
+        (uint256 totalDSCMinted, uint256 collateralValueInUSD) = dsce.getAccountInformation(USER);
         assertEq(totalDSCMinted, safeAmountToMint);
         assertEq(collateralValueInUSD, USDValue);
         vm.stopPrank();
@@ -314,10 +256,7 @@ contract DSCEngineTest is Test {
 
     function testMintDSCUpdatesBalances() public depositedCollateral {
         vm.startPrank(USER);
-        uint256 collateralValueInUSD = dsce.getUSDValue(
-            weth,
-            AMOUNT_COLLATERAL
-        );
+        uint256 collateralValueInUSD = dsce.getUSDValue(weth, AMOUNT_COLLATERAL);
         uint256 mintAmount = collateralValueInUSD / 2;
         dsce.mintDSC(mintAmount);
 
@@ -340,12 +279,7 @@ contract DSCEngineTest is Test {
         dsce.depositCollateral(weth, amountCollateral);
 
         uint256 expectedHealthFactor = 0.5e18;
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                DSCEngine.DSCEngine__BreaksHealthFactor.selector,
-                expectedHealthFactor
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(DSCEngine.DSCEngine__BreaksHealthFactor.selector, expectedHealthFactor));
         dsce.mintDSC(overMintAmount);
         vm.stopPrank();
     }
@@ -373,21 +307,13 @@ contract DSCEngineTest is Test {
         vm.stopPrank();
     }
 
-    function testRedeemCollateralRevertsIfHealthFactorBroken()
-        public
-        depositedCollateral
-    {
+    function testRedeemCollateralRevertsIfHealthFactorBroken() public depositedCollateral {
         vm.startPrank(USER);
         uint256 USDValue = dsce.getUSDValue(weth, AMOUNT_COLLATERAL);
         uint256 safeMintAmount = USDValue / 2;
         dsce.mintDSC(safeMintAmount);
 
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                DSCEngine.DSCEngine__BreaksHealthFactor.selector,
-                0
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(DSCEngine.DSCEngine__BreaksHealthFactor.selector, 0));
         dsce.redeemCollateral(weth, AMOUNT_COLLATERAL);
         vm.stopPrank();
     }
@@ -425,20 +351,12 @@ contract DSCEngineTest is Test {
         uint256 mintAmount = USDValue / 2;
         dsce.mintDSC(mintAmount);
 
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                DSCEngine.DSCEngine__BreaksHealthFactor.selector,
-                0
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(DSCEngine.DSCEngine__BreaksHealthFactor.selector, 0));
         dsce.redeemCollateral(weth, AMOUNT_COLLATERAL);
         vm.stopPrank();
     }
 
-    function testMustImproveHealthFactorOnLiquidation()
-        public
-        depositedCollateralAndMintedDsc
-    {
+    function testMustImproveHealthFactorOnLiquidation() public depositedCollateralAndMintedDsc {
         // Drop ETH price to make USER unsafe
         MockV3Aggregator(ethUSDPriceFeed).updateAnswer(15e8); // $15 per ETH
 
@@ -456,10 +374,7 @@ contract DSCEngineTest is Test {
         dsc.approve(address(dsce), amountToMint);
         console.log("WETH in test:", address(weth));
         console.log("WETH in engine:", dsce.getCollateralTokens()[0]);
-        console.log(
-            "PriceFeed for WETH:",
-            dsce.getCollateralTokenPriceFeed(address(weth))
-        );
+        console.log("PriceFeed for WETH:", dsce.getCollateralTokenPriceFeed(address(weth)));
 
         // Perform liquidation
         dsce.liquidate(address(weth), USER, amountToMint);
@@ -491,10 +406,7 @@ contract DSCEngineTest is Test {
         vm.stopPrank();
     }
 
-    function testGetCollateralTokenPriceFeedReturnsCorrectAddress()
-        public
-        view
-    {
+    function testGetCollateralTokenPriceFeedReturnsCorrectAddress() public view {
         address feed = dsce.getCollateralTokenPriceFeed(weth);
         assertEq(feed, ethUSDPriceFeed);
     }
@@ -516,20 +428,14 @@ contract DSCEngineTest is Test {
         assertEq(dsce.getMinHealthFactor(), 1e18);
     }
 
-    function testProtocolAlwaysHasMoreCollateralValueThanTotalSupply()
-        public
-        view
-    {
+    function testProtocolAlwaysHasMoreCollateralValueThanTotalSupply() public view {
         uint256 totalDscSupply = dsc.totalSupply();
         uint256 totalCollateralValue = dsce.getAccountCollateralValue(user);
         assertGe(totalCollateralValue, totalDscSupply);
     }
 
     // -------------------- BURN TESTS --------------------
-    function testBurnDSCImprovesHealthFactor()
-        public
-        depositedCollateralAndMintedDsc
-    {
+    function testBurnDSCImprovesHealthFactor() public depositedCollateralAndMintedDsc {
         vm.startPrank(USER);
         dsc.approve(address(dsce), 50 ether);
 
@@ -557,10 +463,7 @@ contract DSCEngineTest is Test {
         vm.stopPrank();
     }
 
-    function testBurnDSCRevertsIfTransferFails()
-        public
-        depositedCollateralAndMintedDsc
-    {
+    function testBurnDSCRevertsIfTransferFails() public depositedCollateralAndMintedDsc {
         // Use prank to make transferFrom fail
         vm.startPrank(address(0xdead)); // someone with no allowance
         vm.expectRevert(DSCEngine.DSCEngine__TransferFailed.selector);
@@ -569,10 +472,7 @@ contract DSCEngineTest is Test {
     }
 
     // -------------------- LIQUIDATION TESTS --------------------
-    function testLiquidationRevertsIfHealthy()
-        public
-        depositedCollateralAndMintedDsc
-    {
+    function testLiquidationRevertsIfHealthy() public depositedCollateralAndMintedDsc {
         vm.startPrank(USER);
         vm.expectRevert(DSCEngine.DSCEngine__HealthFactorOK.selector);
         dsce.liquidate(weth, USER, 1 ether);

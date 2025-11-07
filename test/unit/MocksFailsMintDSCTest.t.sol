@@ -21,27 +21,17 @@ contract MockFailedMintDSCTest is Test {
         // Verifies that mint() always returns false, but still mints tokens.
         bool success = mockDSC.mint(user, 100 ether);
         assertFalse(success, "Mint should always return false");
-        assertEq(
-            mockDSC.balanceOf(user),
-            100 ether,
-            "Mint still mints tokens despite returning false"
-        );
+        assertEq(mockDSC.balanceOf(user), 100 ether, "Mint still mints tokens despite returning false");
     }
 
     function testMintRevertsOnZeroAddress() public {
         // _to == address(0)
-        vm.expectRevert(
-            MockFailedMintDSC.DecentralizedStableCoin__NotZeroAddress.selector
-        );
+        vm.expectRevert(MockFailedMintDSC.DecentralizedStableCoin__NotZeroAddress.selector);
         mockDSC.mint(address(0), 100 ether);
     }
 
     function testMintRevertsOnZeroAmount() public {
-        vm.expectRevert(
-            MockFailedMintDSC
-                .DecentralizedStableCoin__AmountMustBeMoreThanZero
-                .selector
-        );
+        vm.expectRevert(MockFailedMintDSC.DecentralizedStableCoin__AmountMustBeMoreThanZero.selector);
         mockDSC.mint(user, 0);
     }
 
@@ -56,20 +46,12 @@ contract MockFailedMintDSCTest is Test {
     //////////////////////////////////////////////////////////////*/
 
     function testBurnRevertsOnZeroAmount() public {
-        vm.expectRevert(
-            MockFailedMintDSC
-                .DecentralizedStableCoin__AmountMustBeMoreThanZero
-                .selector
-        );
+        vm.expectRevert(MockFailedMintDSC.DecentralizedStableCoin__AmountMustBeMoreThanZero.selector);
         mockDSC.burn(0);
     }
 
     function testBurnRevertsIfExceedsBalance() public {
-        vm.expectRevert(
-            MockFailedMintDSC
-                .DecentralizedStableCoin__BurnAmountExceedsBalance
-                .selector
-        );
+        vm.expectRevert(MockFailedMintDSC.DecentralizedStableCoin__BurnAmountExceedsBalance.selector);
         mockDSC.burn(1 ether);
     }
 

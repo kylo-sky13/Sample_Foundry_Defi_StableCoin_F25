@@ -30,20 +30,15 @@ contract Handler is Test {
         weth = ERC20Mock(collateralTokens[0]);
         wbtc = ERC20Mock(collateralTokens[1]);
 
-        ethUSDPriceFeed = MockV3Aggregator(
-            dsce.getCollateralTokenPriceFeed(address(weth))
-        );
+        ethUSDPriceFeed = MockV3Aggregator(dsce.getCollateralTokenPriceFeed(address(weth)));
     }
 
     function mintDSC(uint256 amount, uint256 addressSeed) public {
         if (usersWithCollateralDeposited.length == 0) {
             return;
         }
-        address sender = usersWithCollateralDeposited[
-            addressSeed % usersWithCollateralDeposited.length
-        ];
-        (uint256 totalDSCMinted, uint256 collateralValueInUSD) = dsce
-            .getAccountInformation(sender);
+        address sender = usersWithCollateralDeposited[addressSeed % usersWithCollateralDeposited.length];
+        (uint256 totalDSCMinted, uint256 collateralValueInUSD) = dsce.getAccountInformation(sender);
         uint256 maxDSCToMint = (collateralValueInUSD / 2) - totalDSCMinted;
         if (maxDSCToMint < 0) {
             return;
@@ -62,10 +57,7 @@ contract Handler is Test {
 
     // dont call redeemCollateral unless there is Collateral to redeem
 
-    function depositCollateral(
-        uint256 collateralSeed,
-        uint256 amountCollateral
-    ) public {
+    function depositCollateral(uint256 collateralSeed, uint256 amountCollateral) public {
         ERC20Mock collateral = _getCollateralFromSeed(collateralSeed);
         amountCollateral = _bound(amountCollateral, 1, MAX_DEPOSIT_SIZE);
 
@@ -77,15 +69,9 @@ contract Handler is Test {
         usersWithCollateralDeposited.push(msg.sender); //double push
     }
 
-    function redeemCollateral(
-        uint256 collateralSeed,
-        uint256 amountCollateral
-    ) public {
+    function redeemCollateral(uint256 collateralSeed, uint256 amountCollateral) public {
         ERC20Mock collateral = _getCollateralFromSeed(collateralSeed);
-        uint256 maxCollateralToRedeem = dsce.getCollateralBalanceOfUser(
-            address(collateral),
-            msg.sender
-        );
+        uint256 maxCollateralToRedeem = dsce.getCollateralBalanceOfUser(address(collateral), msg.sender);
 
         // amountCollateral = bound(amountCollateral, 0, MAX_DEPOSIT_SIZE);
         //there is a bug, where a user can redeem more than they have(fail_on_revert = false)
@@ -104,9 +90,7 @@ contract Handler is Test {
 
     //Helper Function
 
-    function _getCollateralFromSeed(
-        uint256 collateralSeed
-    ) private view returns (ERC20Mock) {
+    function _getCollateralFromSeed(uint256 collateralSeed) private view returns (ERC20Mock) {
         if (collateralSeed % 2 == 0) {
             return weth;
         }

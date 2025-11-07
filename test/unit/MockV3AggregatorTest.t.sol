@@ -79,13 +79,8 @@ contract MockV3AggregatorTest is Test {
 
     function testGetRoundDataReturnsCorrectValues() public {
         uint80 roundId = uint80(mock.latestRound());
-        (
-            uint80 id,
-            int256 answer,
-            uint256 startedAt,
-            uint256 updatedAt,
-            uint80 answeredInRound
-        ) = mock.getRoundData(roundId);
+        (uint80 id, int256 answer, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound) =
+            mock.getRoundData(roundId);
 
         assertEq(id, roundId);
         assertEq(answer, mock.getAnswer(roundId));
@@ -100,13 +95,8 @@ contract MockV3AggregatorTest is Test {
 
     function testLatestRoundDataReturnsLatestValues() public {
         mock.updateAnswer(1800e8);
-        (
-            uint80 roundId,
-            int256 answer,
-            uint256 startedAt,
-            uint256 updatedAt,
-            uint80 answeredInRound
-        ) = mock.latestRoundData();
+        (uint80 roundId, int256 answer, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound) =
+            mock.latestRoundData();
 
         assertEq(roundId, uint80(mock.latestRound()));
         assertEq(answer, 1800e8);

@@ -28,9 +28,7 @@ contract MockMoreDebtTest is Test {
     function testMintRevertsIfToIsZeroAddress() public {
         // Revert branch for invalid address
         vm.startPrank(OWNER);
-        vm.expectRevert(
-            MockMoreDebtDSC.DecentralizedStableCoin__NotZeroAddress.selector
-        );
+        vm.expectRevert(MockMoreDebtDSC.DecentralizedStableCoin__NotZeroAddress.selector);
         dsc.mint(address(0), 100);
         vm.stopPrank();
     }
@@ -38,11 +36,7 @@ contract MockMoreDebtTest is Test {
     function testMintRevertsIfAmountZero() public {
         // Revert Branch for 0 mint
         vm.startPrank(OWNER);
-        vm.expectRevert(
-            MockMoreDebtDSC
-                .DecentralizedStableCoin__AmountMustBeMoreThanZero
-                .selector
-        );
+        vm.expectRevert(MockMoreDebtDSC.DecentralizedStableCoin__AmountMustBeMoreThanZero.selector);
         dsc.mint(USER, 0);
         vm.stopPrank();
     }
@@ -71,11 +65,7 @@ contract MockMoreDebtTest is Test {
     function testBurnRevertsIfAmountZero() public {
         // 0 burn revert
         vm.startPrank(OWNER);
-        vm.expectRevert(
-            MockMoreDebtDSC
-                .DecentralizedStableCoin__AmountMustBeMoreThanZero
-                .selector
-        );
+        vm.expectRevert(MockMoreDebtDSC.DecentralizedStableCoin__AmountMustBeMoreThanZero.selector);
         dsc.burn(0);
         vm.stopPrank();
     }
@@ -83,11 +73,7 @@ contract MockMoreDebtTest is Test {
     function testBurnRevertsIfAmountExceedsBalance() public {
         // Burn more than balance
         vm.startPrank(OWNER);
-        vm.expectRevert(
-            MockMoreDebtDSC
-                .DecentralizedStableCoin__BurnAmountExceedsBalance
-                .selector
-        );
+        vm.expectRevert(MockMoreDebtDSC.DecentralizedStableCoin__BurnAmountExceedsBalance.selector);
         dsc.burn(1e18);
         vm.stopPrank();
     }
